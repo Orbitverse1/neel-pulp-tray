@@ -38,9 +38,13 @@ function CameraRig({ progressRef, reduced }: { progressRef: React.MutableRefObje
   // Accumulated from frame deltas so the bob does not jump after the canvas
   // has been paused while off screen.
   const elapsed = useRef(0);
+  // Eased copy of the scroll progress: same reason as the egg-fill scene -
+  // the camera keeps gliding for a beat after the finger stops.
+  const eased = useRef(progressRef.current);
   useFrame(({ camera }, delta) => {
     elapsed.current += Math.min(delta, 0.05);
-    const p = reduced ? 0.99 : THREE.MathUtils.clamp(progressRef.current, 0, 1);
+    eased.current += (progressRef.current - eased.current) * 0.16;
+    const p = reduced ? 0.99 : THREE.MathUtils.clamp(eased.current, 0, 1);
     const s = p * (KEYS.length - 1);
     const i = Math.min(Math.floor(s), KEYS.length - 2);
     const f = smooth(s - i);

@@ -65,6 +65,37 @@ function useFraming() {
   return { aspect, portrait, scale };
 }
 
+// Eases the rendered progress toward the scroll position instead of snapping
+// to it. Scroll arrives in bursts (and coarsely on touch), so the raw value
+// makes the tray step; a short damp gives the motion momentum and an ease-out,
+// and it keeps requesting frames until it settles, which is what reads as
+// "smooth" in reference sites of this kind.
+function DampProgress({
+  target,
+  value,
+  damp = 0.15,
+}: {
+  target: React.MutableRefObject<number>;
+  value: React.MutableRefObject<number>;
+  damp?: number;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  useFrame(() => {
+    const t = target.current;
+    const v = value.current + (t - value.current) * damp;
+    if (Math.abs(t - v) < 0.0003) {
+      if (value.current !== t) {
+        value.current = t;
+        invalidate();
+      }
+      return;
+    }
+    value.current = v;
+    invalidate();
+  });
+  return null;
+}
+
 function Eggs({ progressRef, reduced }: { progressRef: React.MutableRefObject<number>; reduced: boolean }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -169,6 +200,7 @@ export default function EggFillScene({
   antialias: boolean;
   frameloop: "always" | "demand" | "never";
 }) {
+  const damped = useRef(reduced ? 1 : 0);
   return (
     <Canvas
       dpr={dpr}
@@ -177,15 +209,16 @@ export default function EggFillScene({
       camera={{ position: [2.2, 6.6, 11.2], fov: FOV }}
       gl={{ antialias, powerPreference: "high-performance" }}
     >
+      <DampProgress target={progressRef} value={damped} />
       <color attach="background" args={["#f3eee1"]} />
       <fog attach="fog" args={["#f3eee1", 16, 34]} />
       <StageLights />
       <ResponsiveGroup>
         <EggTrayMesh rows={ROWS} cols={COLS} />
-        <Eggs progressRef={progressRef} reduced={reduced} />
+        <Eggs progressRef={damped} reduced={reduced} />
       </ResponsiveGroup>
       <ContactShadows position={[0, -0.42, 0]} opacity={0.4} scale={18} blur={2.4} far={4} color="#3a3125" resolution={256} />
-      <CameraMove progressRef={progressRef} reduced={reduced} />
+      <CameraMove progressRef={damped} reduced={reduced} />
       <ScrollInvalidate />
     </Canvas>
   );

@@ -13,6 +13,7 @@ export default function EggFill() {
   const progressRef = useRef(0);
   const [phase, setPhase] = useState<"intro" | "filling" | "done">("intro");
   const phaseRef = useRef<"intro" | "filling" | "done">("intro");
+  const hintShownRef = useRef(true);
   const reduced = useReducedMotion();
   const quality = useQuality();
   const inView = useInView(wrapRef, "400px");
@@ -27,7 +28,11 @@ export default function EggFill() {
         progressRef.current = self.progress;
         // Hide the intro hint directly as well: the moment the fill starts the
         // drop path must be clear of text, independent of React render timing.
-        if (hintRef.current) hintRef.current.style.opacity = self.progress > 0.004 ? "0" : "1";
+        const hintShown = self.progress <= 0.004;
+        if (hintRef.current && hintShown !== hintShownRef.current) {
+          hintShownRef.current = hintShown;
+          hintRef.current.style.opacity = hintShown ? "1" : "0";
+        }
         // Only re-render when the phase actually changes: onUpdate fires on
         // every scroll tick, and state churn there is pure jank.
         const next = self.progress > 0.93 ? "done" : self.progress > 0.02 ? "filling" : "intro";

@@ -87,6 +87,15 @@ h1, h2, h3, h4 {
   border-radius: 2px;
 }
 
+@media (max-width: 767px) {
+  /* A multiply blend over scrolling content forces the compositor to repaint
+     the blended area every frame. On phones keep the texture, drop the blend. */
+  .paper-grain::after {
+    mix-blend-mode: normal;
+    opacity: 0.32;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mask-line > span {
     transform: none;
