@@ -1,43 +1,32 @@
 // Central editable site configuration.
 // Every value can be overridden with the NEXT_PUBLIC_* environment variables
-// documented in .env.example. Nothing is invented: a value that has not been
-// provided stays empty and the UI shows it as awaiting confirmation instead of
-// showing a fake phone number or address.
-
-const phone = (process.env.NEXT_PUBLIC_PHONE ?? "").trim();
-const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
-const email = (process.env.NEXT_PUBLIC_EMAIL ?? "").trim();
-const address = (process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? "").trim();
+// documented in .env.example. The defaults below are placeholders.
 
 export const siteConfig = {
   brand: "NEEL PULP TRAY",
   tagline: "Sustainable Packaging. Strong Protection.",
 
-  phone,
-  whatsappNumber,
-  email,
-  address,
+  // Contact details (placeholders until real values are configured).
+  phone: process.env.NEXT_PUBLIC_PHONE ?? "+91 90000 00000",
+  whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "919000000000").replace(/\D/g, ""),
+  email: process.env.NEXT_PUBLIC_EMAIL ?? "sales@example.com",
+  address: process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? "Factory address to be added, India",
   formEndpoint: process.env.NEXT_PUBLIC_FORM_ENDPOINT ?? "",
 
-  hasPhone: phone.length > 0,
-  hasWhatsApp: whatsappNumber.length >= 10,
-  hasEmail: email.length > 0,
-  hasAddress: address.length > 0,
-  /** True until the owner supplies real contact details. */
-  contactIsPlaceholder: !(phone && whatsappNumber && email),
+  // True when the site is still running on placeholder contact data.
+  contactIsPlaceholder: !process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
 };
 
-// Factory facts. Every entry stays "awaiting confirmation" until the owner
-// provides the real value - nothing here is guessed or invented.
+// Editable factory facts. Shown in the Factory section.
+// Every entry is a placeholder until the factory confirms real values.
 export const factoryFacts = [
-  { label: "Factory location", value: "Awaiting confirmation" },
-  { label: "Production capacity", value: "Awaiting confirmation" },
-  { label: "Machinery", value: "Awaiting confirmation" },
-  { label: "Years of experience", value: "Awaiting confirmation" },
-  { label: "Quality standards", value: "Awaiting confirmation" },
+  { label: "Factory location", value: "To be confirmed", placeholder: true },
+  { label: "Production capacity", value: "To be confirmed", placeholder: true },
+  { label: "Machinery", value: "To be confirmed", placeholder: true },
+  { label: "Years of experience", value: "To be confirmed", placeholder: true },
+  { label: "Quality standards", value: "To be confirmed", placeholder: true },
 ];
 
-export function whatsappEnquiryUrl(message: string): string | null {
-  if (!siteConfig.hasWhatsApp) return null;
+export function whatsappEnquiryUrl(message: string) {
   return `https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }

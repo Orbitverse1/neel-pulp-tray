@@ -1,13 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
-import { ArrowDown, MessageSquareQuote, PackageCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, PackageCheck, MessageSquareQuote } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { useQuality, useReducedMotion } from "@/lib/hooks";
 import { scrollToSection } from "./SmoothScroll";
-import CanvasGuard from "./three/CanvasGuard";
-import TrayArt from "./TrayArt";
+import { MaskReveal } from "./Reveal";
 
 const HeroScene = dynamic(() => import("./three/HeroScene"), { ssr: false });
 
@@ -15,102 +14,68 @@ export default function Hero() {
   const reduced = useReducedMotion();
   const quality = useQuality();
   const introRef = useRef<HTMLDivElement>(null);
+  const [sceneReady, setSceneReady] = useState(false);
 
   useEffect(() => {
     if (reduced || !introRef.current) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         introRef.current!.querySelectorAll("[data-intro]"),
-        { y: 18, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.55, stagger: 0.07, ease: "power2.out" }
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.9, stagger: 0.12, ease: "power3.out", delay: 0.5 }
       );
     });
     return () => ctx.revert();
   }, [reduced]);
 
-  const poster = (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_35%,rgba(216,197,165,0.45),transparent_62%)]" />
-      <TrayArt
-        className="relative w-[min(78vw,560px)] translate-y-[6%] drop-shadow-[0_30px_60px_rgba(58,49,37,0.18)] md:w-[min(46vw,600px)] md:translate-x-[26%] md:translate-y-0"
-        label="Illustration of the 30-cell molded pulp egg tray"
-      />
-    </div>
-  );
-
   return (
-    <section id="home" className="relative flex min-h-svh items-center overflow-hidden bg-cream" aria-label="Intro">
-      {/* 3D only on capable desktops; the drawn tray holds the layout for
-          everyone else and stays visible if WebGL is missing or crashes. */}
-      <div className="absolute inset-0" aria-hidden="true">
-        <CanvasGuard fallback={poster} disabled={!quality.allow3D || reduced} rootMargin="200px 0px">
-          <HeroScene reduced={reduced} dpr={quality.dpr} shadows={quality.shadows} />
-        </CanvasGuard>
-      </div>
+    <section id="home" className="relative flex min-h-svh items-center overflow-hidden" aria-label="Intro">
+      {/* Static poster while the 3D scene loads */}
       <div
-        className="absolute inset-0 bg-gradient-to-r from-cream via-cream/85 to-cream/10 md:via-cream/70"
+        className={`absolute inset-0 bg-cream bg-cover bg-center transition-opacity duration-700 ${
+          sceneReady ? "opacity-0" : "opacity-100"
+        }`}
+        style={{ backgroundImage: "url(/poster-hero.jpg)" }}
         aria-hidden="true"
       />
+      <div className="absolute inset-0 bg-gradient-to-b from-cream/60 via-cream/30 to-cream" aria-hidden="true" />
+      <HeroScene reduced={reduced} dpr={quality.dpr} shadows={quality.shadows} onCreated={() => setSceneReady(true)} />
 
-      <div ref={introRef} className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-8">
-        <p
-          data-intro
-          className="mb-5 inline-flex items-center gap-2 rounded-full border border-forest/20 bg-cream/80 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-forest"
-        >
+      <div ref={introRef} className="pointer-events-none relative z-10 mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-8">
+        <p data-intro className="mb-5 inline-flex items-center gap-2 rounded-full border border-forest/20 bg-cream/70 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-forest backdrop-blur-sm">
           <span className="h-1.5 w-1.5 rounded-full bg-yolk" aria-hidden="true" />
           Sustainable Packaging. Strong Protection.
         </p>
-
-        <h1 className="max-w-2xl font-heading text-[clamp(2.4rem,7.4vw,4.6rem)] font-bold leading-[1.04] tracking-tight text-forest">
-          From recycled paper
-          <br />
-          to reliable protection.
+        <h1 className="max-w-4xl font-heading text-[10.5vw] font-bold leading-[1.02] tracking-tight text-forest sm:text-6xl md:text-7xl lg:text-[5.2rem]">
+          <MaskReveal lines={["From Recycled Paper", "to Reliable Protection."]} />
         </h1>
-
-        <p data-intro className="mt-6 max-w-md text-base leading-relaxed text-charcoal/75 md:text-lg">
-          Molded pulp egg trays for farms, hatcheries and distributors. One verified product, made to protect eggs in
-          handling and transport.
+        <p data-intro className="mt-6 max-w-xl text-base leading-relaxed text-charcoal/75 md:text-lg">
+          Premium molded paper egg trays designed to protect eggs while supporting a more sustainable packaging future.
         </p>
-
-        <div data-intro className="mt-9 flex flex-wrap items-center gap-3">
+        <div data-intro className="pointer-events-auto mt-9 flex flex-wrap items-center gap-4">
           <button
             onClick={() => scrollToSection("#products")}
-            className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-semibold text-cream transition-colors duration-200 hover:bg-forest/90"
+            className="inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3.5 text-sm font-semibold text-cream transition-transform duration-300 hover:scale-[1.04]"
           >
-            <PackageCheck size={17} aria-hidden="true" />
-            Explore the tray
+            <PackageCheck size={17} className="h-[19px] w-[19px] md:h-[17px] md:w-[17px]" aria-hidden="true" />
+            Explore Products
           </button>
           <button
             onClick={() => scrollToSection("#contact")}
-            className="inline-flex items-center gap-2 rounded-full border border-forest/40 px-6 py-3.5 text-sm font-semibold text-forest transition-colors duration-200 hover:border-forest hover:bg-forest hover:text-cream"
+            className="inline-flex items-center gap-2 rounded-full border-2 border-forest/80 px-7 py-3.5 text-sm font-semibold text-forest transition-colors duration-300 hover:bg-forest hover:text-cream"
           >
-            <MessageSquareQuote size={17} aria-hidden="true" />
-            Get bulk quote
+            <MessageSquareQuote size={17} className="h-[19px] w-[19px] md:h-[17px] md:w-[17px]" aria-hidden="true" />
+            Get Bulk Quote
           </button>
         </div>
-
-        <dl data-intro className="mt-12 flex flex-wrap gap-x-10 gap-y-4 border-t border-forest/10 pt-6 text-sm">
-          <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-forest/50">Product</dt>
-            <dd className="mt-1 font-heading font-semibold text-forest">30-cell egg tray</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-forest/50">Material</dt>
-            <dd className="mt-1 font-heading font-semibold text-forest">Molded recycled paper pulp</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-forest/50">Supply</dt>
-            <dd className="mt-1 font-heading font-semibold text-forest">Bulk &amp; B2B</dd>
-          </div>
-        </dl>
       </div>
 
       <button
         onClick={() => scrollToSection("#process")}
-        className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full p-2 text-forest/55 transition-colors hover:text-forest"
-        aria-label="Scroll to the manufacturing process"
+        className="absolute bottom-7 left-1/2 z-10 -translate-x-1/2 text-forest/60 transition-colors hover:text-forest"
+        aria-label="Scroll to the factory journey"
       >
-        <ArrowDown size={20} aria-hidden="true" />
+        <ArrowDown className="animate-bounce" size={22} />
       </button>
     </section>
   );

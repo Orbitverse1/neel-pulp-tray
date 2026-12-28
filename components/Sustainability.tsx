@@ -56,7 +56,7 @@ export default function Sustainability() {
             <Reveal key={f.title} delay={i * 0.05}>
               <article className="h-full rounded-3xl border border-forest/10 bg-cream p-7 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl">
                 <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-leaf/20 text-forest">
-                  <f.icon size={22} aria-hidden="true" />
+                  <f.icon size={22} className="h-[26px] w-[26px] md:h-[22px] md:w-[22px]" aria-hidden="true" />
                 </span>
                 <h3 className="mt-5 font-heading text-lg font-bold text-forest">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-charcoal/70">{f.text}</p>

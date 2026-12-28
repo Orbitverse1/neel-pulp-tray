@@ -2,134 +2,139 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { AlertCircle, ArrowRight, Box, Boxes, Recycle, RotateCcw } from "lucide-react";
-import { primaryProduct } from "@/lib/products";
-import { requestProduct } from "@/lib/enquiry";
+import { ArrowLeft, ArrowRight, Boxes, Ruler, Recycle, AlertCircle } from "lucide-react";
+import { products } from "@/lib/products";
 import { useQuality, useReducedMotion } from "@/lib/hooks";
 import { scrollToSection } from "./SmoothScroll";
-import { Reveal } from "./Reveal";
-import CanvasGuard from "./three/CanvasGuard";
-import TrayArt from "./TrayArt";
+import { Reveal, MaskReveal } from "./Reveal";
 
 const ProductsScene = dynamic(() => import("./three/ProductsScene"), { ssr: false });
 
 export default function Products() {
-  const [show3D, setShow3D] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const reduced = useReducedMotion();
   const quality = useQuality();
-  const product = primaryProduct;
-  const canUse3D = quality.allow3D && !reduced;
-
-  const enquire = () => {
-    requestProduct(product.name);
-    scrollToSection("#contact");
-  };
+  const selected = products.find((p) => p.id === selectedId) ?? null;
 
   return (
-    <section id="products" className="relative bg-[#ece5d3] py-20 md:py-28" aria-label="Product">
+    <section id="products" className="relative bg-[#ece5d3] py-24 md:py-32" aria-label="Products">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-forest/60">The product</p>
-              <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight text-forest md:text-5xl">
-                {product.name}
-              </h2>
-            </div>
-            <span className="rounded-full border border-forest/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-forest/70">
-              One verified product
-            </span>
-          </div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-forest/60">Product Showroom</p>
+          <h2 className="mt-3 max-w-2xl font-heading text-4xl font-bold tracking-tight text-forest md:text-6xl">
+            <MaskReveal lines={["The 30-cell", "egg tray."]} />
+          </h2>
+          <p className="mt-5 max-w-xl text-charcoal/70">
+            Select the tray on the shelf to inspect it. We currently make the 30-cell egg tray - dimensions and
+            materials are confirmed with the factory before listing.
+          </p>
         </Reveal>
+      </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-          {/* gallery */}
-          <Reveal>
-            <div className="relative overflow-hidden rounded-3xl border border-forest/10 bg-gradient-to-b from-[#f7f2e6] to-[#e3d6bd] p-6">
-              <div className="flex min-h-[320px] items-center justify-center">
-                {show3D && canUse3D ? (
-                  <div className="h-[340px] w-full">
-                    <CanvasGuard
-                      rootMargin="100px 0px"
-                      className="h-full"
-                      fallback={<TrayArt className="mx-auto w-[min(80vw,420px)]" />}
-                    >
-                      <ProductsScene
-                        selectedId={product.id}
-                        onSelect={() => {}}
-                        reduced={reduced}
-                        dpr={quality.dpr}
-                        shadows={quality.shadows}
-                      />
-                    </CanvasGuard>
-                  </div>
-                ) : (
-                  <TrayArt
-                    className="w-[min(82vw,440px)] drop-shadow-[0_22px_45px_rgba(58,49,37,0.16)]"
-                    label="Illustration of the 30-cell molded pulp egg tray"
-                  />
+      {/* 3D shelf */}
+      <div className="relative mx-auto mt-10 h-[62vh] min-h-[420px] w-full max-w-[1600px]">
+        <ProductsScene
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          reduced={reduced}
+          dpr={quality.dpr}
+          shadows={quality.shadows}
+        />
+
+        {/* quick select pills (keyboard + mobile friendly) */}
+        <div className="absolute left-1/2 top-4 flex -translate-x-1/2 flex-wrap justify-center gap-2 px-4" role="group" aria-label="Select a product">
+          {products.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setSelectedId(selectedId === p.id ? null : p.id)}
+              aria-pressed={selectedId === p.id}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                selectedId === p.id
+                  ? "bg-forest text-cream"
+                  : "bg-cream/80 text-forest shadow-sm backdrop-blur-sm hover:bg-cream"
+              }`}
+            >
+              {p.cells}-cell
+            </button>
+          ))}
+        </div>
+
+        {/* spec chip */}
+        {selected && (
+          <div className="absolute bottom-5 left-1/2 w-[min(92vw,480px)] -translate-x-1/2" role="status">
+            <div className="rounded-2xl border border-forest/10 bg-cream/95 p-4 shadow-xl backdrop-blur-md">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-heading text-lg font-bold text-forest">{selected.name}</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-charcoal/70">
+                    <Boxes size={13} aria-hidden="true" /> {selected.cells} cells
+                    <span className="mx-1 text-forest/30">|</span>
+                    <Recycle size={13} aria-hidden="true" /> {selected.material}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-charcoal/60">
+                    <Ruler size={13} aria-hidden="true" /> {selected.dimensions}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedId(null)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-forest/20 px-3 py-1.5 text-xs font-semibold text-forest hover:bg-forest hover:text-cream"
+                >
+                  <ArrowLeft size={13} aria-hidden="true" /> Back
+                </button>
+              </div>
+              {selected.unconfirmed && (
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#8a6b1d]">
+                  <AlertCircle size={12} aria-hidden="true" /> Sample specification - to be confirmed with the factory.
+                </p>
+              )}
+              <button
+                onClick={() => scrollToSection("#contact")}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-forest px-5 py-2 text-xs font-semibold text-cream hover:bg-forest/90"
+              >
+                Enquire about this tray <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* product cards */}
+      <div className="mx-auto mt-16 grid max-w-7xl grid-cols-1 gap-5 px-5 sm:grid-cols-2 md:px-8 lg:grid-cols-3">
+        {products.map((p, i) => (
+          <Reveal key={p.id} delay={i * 0.06}>
+            <article className="group flex h-full flex-col rounded-3xl border border-forest/10 bg-cream p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-forest/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-forest">
+                  {p.cells} cells
+                </span>
+                {p.unconfirmed && (
+                  <span className="rounded-full bg-yolk/20 px-2.5 py-1 text-[10px] font-semibold text-[#8a6b1d]">
+                    Sample
+                  </span>
                 )}
               </div>
-
-              {canUse3D && (
-                <button
-                  onClick={() => setShow3D((v) => !v)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-forest/25 bg-cream/80 px-4 py-2 text-xs font-semibold text-forest transition-colors duration-200 hover:bg-cream"
-                >
-                  {show3D ? <RotateCcw size={13} aria-hidden="true" /> : <Box size={13} aria-hidden="true" />}
-                  {show3D ? "Back to illustration" : "View in 3D"}
-                </button>
-              )}
-              <p className="mt-3 text-[11px] leading-relaxed text-charcoal/55">
-                Illustration of the tray shape, not a product photograph. Real product photos are added once the
-                factory supplies them.
-              </p>
-            </div>
-          </Reveal>
-
-          {/* details */}
-          <Reveal delay={0.08}>
-            <div>
-              <p className="text-sm leading-relaxed text-charcoal/75">{product.summary}</p>
-
-              <div className="mt-6 flex flex-wrap gap-2 text-[11px] font-semibold text-forest">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-3 py-1.5">
-                  <Boxes size={13} aria-hidden="true" /> {product.cells} cells
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-3 py-1.5">
-                  <Recycle size={13} aria-hidden="true" /> {product.material}
-                </span>
-              </div>
-
-              <dl className="mt-7 divide-y divide-forest/10 border-y border-forest/10">
-                {product.specs.map((spec) => (
-                  <div key={spec.label} className="flex items-start justify-between gap-6 py-3">
-                    <dt className="text-sm text-charcoal/60">{spec.label}</dt>
-                    <dd
-                      className={`text-right text-sm font-medium ${
-                        spec.pending ? "flex items-center gap-1.5 text-[#8a6b1d]" : "text-forest"
-                      }`}
-                    >
-                      {spec.pending && <AlertCircle size={13} aria-hidden="true" />}
-                      {spec.value}
-                    </dd>
-                  </div>
-                ))}
+              <h3 className="mt-4 font-heading text-xl font-bold text-forest">{p.name}</h3>
+              <dl className="mt-3 space-y-1.5 text-sm text-charcoal/70">
+                <div className="flex gap-2">
+                  <dt className="w-20 shrink-0 text-charcoal/50">Dimensions</dt>
+                  <dd>{p.dimensions}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="w-20 shrink-0 text-charcoal/50">Material</dt>
+                  <dd>{p.material}</dd>
+                </div>
               </dl>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="mt-auto pt-5">
                 <button
-                  onClick={enquire}
-                  className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-semibold text-cream transition-colors duration-200 hover:bg-forest/90"
+                  onClick={() => scrollToSection("#contact")}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition-transform duration-300 group-hover:translate-x-1"
                 >
-                  Request a bulk quote
-                  <ArrowRight size={15} aria-hidden="true" />
+                  Enquire <ArrowRight size={15} aria-hidden="true" />
                 </button>
-                <span className="text-xs text-charcoal/55">Bulk and B2B supply only.</span>
               </div>
-            </div>
+            </article>
           </Reveal>
-        </div>
+        ))}
       </div>
     </section>
   );
