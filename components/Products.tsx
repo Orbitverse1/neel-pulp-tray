@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Boxes, Ruler, Recycle, AlertCircle } from "lucide-react";
 import { products } from "@/lib/products";
-import { useQuality, useReducedMotion } from "@/lib/hooks";
+import { useInView, useQuality, useReducedMotion } from "@/lib/hooks";
 import { scrollToSection } from "./SmoothScroll";
 import { Reveal, MaskReveal } from "./Reveal";
 
@@ -14,6 +14,8 @@ export default function Products() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const reduced = useReducedMotion();
   const quality = useQuality();
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(shelfRef, "300px");
   const selected = products.find((p) => p.id === selectedId) ?? null;
 
   return (
@@ -32,13 +34,15 @@ export default function Products() {
       </div>
 
       {/* 3D shelf */}
-      <div className="relative mx-auto mt-10 h-[62vh] min-h-[420px] w-full max-w-[1600px]">
+      <div ref={shelfRef} className="relative mx-auto mt-10 h-[62vh] min-h-[420px] w-full max-w-[1600px]">
         <ProductsScene
           selectedId={selectedId}
           onSelect={setSelectedId}
           reduced={reduced}
           dpr={quality.dpr}
           shadows={quality.shadows}
+          antialias={quality.antialias}
+          frameloop={inView ? "demand" : "never"}
         />
 
         {/* quick select pills (keyboard + mobile friendly) */}
@@ -48,7 +52,7 @@ export default function Products() {
               key={p.id}
               onClick={() => setSelectedId(selectedId === p.id ? null : p.id)}
               aria-pressed={selectedId === p.id}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center rounded-full px-4 text-xs font-semibold transition-colors ${
                 selectedId === p.id
                   ? "bg-forest text-cream"
                   : "bg-cream/80 text-forest shadow-sm backdrop-blur-sm hover:bg-cream"

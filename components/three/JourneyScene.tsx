@@ -35,14 +35,18 @@ function smooth(t: number) {
 function CameraRig({ progressRef, reduced }: { progressRef: React.MutableRefObject<number>; reduced: boolean }) {
   const look = useRef(new THREE.Vector3());
   const pos = useRef(new THREE.Vector3());
-  useFrame(({ camera, clock }) => {
+  // Accumulated from frame deltas so the bob does not jump after the canvas
+  // has been paused while off screen.
+  const elapsed = useRef(0);
+  useFrame(({ camera }, delta) => {
+    elapsed.current += Math.min(delta, 0.05);
     const p = reduced ? 0.99 : THREE.MathUtils.clamp(progressRef.current, 0, 1);
     const s = p * (KEYS.length - 1);
     const i = Math.min(Math.floor(s), KEYS.length - 2);
     const f = smooth(s - i);
     const a = KEYS[i];
     const b = KEYS[i + 1];
-    const t = clock.getElapsedTime();
+    const t = elapsed.current;
     const bobY = reduced ? 0 : Math.sin(t * 0.7) * 0.12;
     const bobX = reduced ? 0 : Math.cos(t * 0.5) * 0.15;
     pos.current.set(
@@ -240,7 +244,7 @@ function Dryer() {
       <group ref={trays}>
         {[0, 1, 2, 3].map((i) => (
           <group key={i} position={[0, 1.22, 0]} scale={0.55}>
-            <EggTrayMesh rows={3} cols={4} />
+            <EggTrayMesh rows={3} cols={4} detail={0.45} />
           </group>
         ))}
       </group>
@@ -276,7 +280,7 @@ function Stacks() {
             ))}
           </group>
           {[...Array(n)].map((_, i) => (
-            <EggTrayMesh key={i} rows={3} cols={4} position={[0, 0.1 + i * 0.44, 0]} />
+            <EggTrayMesh key={i} rows={3} cols={4} detail={0.45} position={[0, 0.1 + i * 0.44, 0]} />
           ))}
         </group>
       ))}
@@ -304,18 +308,23 @@ export default function JourneyScene({
   reduced,
   dpr,
   shadows,
+  antialias,
+  frameloop,
 }: {
   progressRef: React.MutableRefObject<number>;
   reduced: boolean;
   dpr: number;
   shadows: boolean;
+  antialias: boolean;
+  frameloop: "always" | "demand" | "never";
 }) {
   return (
     <Canvas
       dpr={dpr}
       shadows={shadows}
+      frameloop={frameloop}
       camera={{ position: [0, 4.8, 20], fov: 36, near: 0.1, far: 80 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias, powerPreference: "high-performance" }}
     >
       <color attach="background" args={["#efe9db"]} />
       <fog attach="fog" args={["#efe9db", 12, 58]} />

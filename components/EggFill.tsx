@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "@/lib/gsap";
-import { useQuality, useReducedMotion } from "@/lib/hooks";
+import { useInView, useQuality, useReducedMotion } from "@/lib/hooks";
 
 const EggFillScene = dynamic(() => import("./three/EggFillScene"), { ssr: false });
 
@@ -12,8 +12,10 @@ export default function EggFill() {
   const hintRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
   const [phase, setPhase] = useState<"intro" | "filling" | "done">("intro");
+  const phaseRef = useRef<"intro" | "filling" | "done">("intro");
   const reduced = useReducedMotion();
   const quality = useQuality();
+  const inView = useInView(wrapRef, "400px");
 
   useEffect(() => {
     if (reduced || !wrapRef.current) return;
@@ -26,7 +28,13 @@ export default function EggFill() {
         // Hide the intro hint directly as well: the moment the fill starts the
         // drop path must be clear of text, independent of React render timing.
         if (hintRef.current) hintRef.current.style.opacity = self.progress > 0.004 ? "0" : "1";
-        setPhase(self.progress > 0.93 ? "done" : self.progress > 0.02 ? "filling" : "intro");
+        // Only re-render when the phase actually changes: onUpdate fires on
+        // every scroll tick, and state churn there is pure jank.
+        const next = self.progress > 0.93 ? "done" : self.progress > 0.02 ? "filling" : "intro";
+        if (next !== phaseRef.current) {
+          phaseRef.current = next;
+          setPhase(next);
+        }
       },
     });
     return () => st.kill();
@@ -39,7 +47,14 @@ export default function EggFill() {
       aria-label="Signature egg filling animation"
     >
       <div className={`${reduced ? "" : "sticky top-0"} h-svh overflow-hidden`}>
-        <EggFillScene progressRef={progressRef} reduced={reduced} dpr={quality.dpr} shadows={quality.shadows} />
+        <EggFillScene
+          progressRef={progressRef}
+          reduced={reduced}
+          dpr={quality.dpr}
+          shadows={quality.shadows}
+          antialias={quality.antialias}
+          frameloop={inView ? "demand" : "never"}
+        />
 
         {/* intro hint */}
         <div

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";
@@ -8,7 +8,7 @@ import StageLights from "./StageLights";
 import EggTrayMesh from "./EggTrayMesh";
 import { createEggMaterial } from "./materials";
 import { getEggGeometry } from "./egg";
-import { cellCenters, EGG_SEAT_Y } from "./tray";
+import { cellCenters, EGG_SEAT_Y, trayDimensions } from "./tray";
 
 const ROWS = 5;
 const COLS = 6;
@@ -17,6 +17,12 @@ const COUNT = ROWS * COLS;
 // Capped so the visible drop path always stays inside the scene area,
 // below the fixed site navbar.
 const APPEAR_Y = 1.15;
+
+const FOV = 33;
+const TRAY_W = trayDimensions(ROWS, COLS).width;
+// Portrait cameras hold this distance so the tray width is framed, not the
+// tiny object-in-a-big-empty-box the old aspect correction produced.
+const PORTRAIT_DIST = 12.6;
 
 // Smooth downward fall: accelerates like a real drop, then one soft settle
 // bounce on landing. Returns fraction of the drop completed (can dip below 1
@@ -47,6 +53,18 @@ function fillOrder(n: number): number[] {
   return order;
 }
 
+// Shared framing maths for the camera and the tray group.
+function useFraming() {
+  const size = useThree((s) => s.size);
+  const aspect = size.width / Math.max(1, size.height);
+  const portrait = aspect < 1;
+  const visibleW = 2 * PORTRAIT_DIST * Math.tan((FOV / 2) * (Math.PI / 180)) * aspect;
+  const scale = portrait
+    ? THREE.MathUtils.clamp((visibleW * 0.9) / TRAY_W, 0.3, 1)
+    : THREE.MathUtils.clamp(aspect / 1.15, 0.5, 1);
+  return { aspect, portrait, scale };
+}
+
 function Eggs({ progressRef, reduced }: { progressRef: React.MutableRefObject<number>; reduced: boolean }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -55,7 +73,6 @@ function Eggs({ progressRef, reduced }: { progressRef: React.MutableRefObject<nu
   const jitter = useMemo(() => [...Array(COUNT)].map((_, i) => (((i * 37) % 11) - 5) * 0.09), []);
   const eggGeo = getEggGeometry();
   const eggMat = useMemo(() => createEggMaterial(), []);
-
 
   useFrame(() => {
     const mesh = meshRef.current;
@@ -80,28 +97,37 @@ function Eggs({ progressRef, reduced }: { progressRef: React.MutableRefObject<nu
     mesh.instanceMatrix.needsUpdate = true;
   });
 
-  return (
-    <instancedMesh
-      ref={meshRef}
-      args={[eggGeo, eggMat, COUNT]}
-      castShadow
-      frustumCulled={false}
-    />
-  );
+  return <instancedMesh ref={meshRef} args={[eggGeo, eggMat, COUNT]} castShadow frustumCulled={false} />;
 }
 
 function CameraMove({ progressRef, reduced }: { progressRef: React.MutableRefObject<number>; reduced: boolean }) {
+  const { portrait } = useFraming();
   const pos = useRef(new THREE.Vector3());
-  useFrame(({ camera, size }) => {
-    const aspectFix = THREE.MathUtils.clamp(1.25 / (size.width / size.height), 1, 2.1);
+  const sm = (t: number) => t * t * (3 - 2 * t);
+
+  useFrame(({ camera }) => {
     const p = reduced ? 1 : THREE.MathUtils.clamp(progressRef.current, 0, 1);
+    const inT = sm(THREE.MathUtils.clamp(p / 0.8, 0, 1));
+    const outT = sm(THREE.MathUtils.clamp((p - 0.8) / 0.2, 0, 1));
+
+    if (portrait) {
+      // Fixed distance, so the tray keeps filling the phone width the whole
+      // way through the fill and can never clip at the sides. The camera just
+      // rises and drifts sideways for a little parallax.
+      const elev = THREE.MathUtils.lerp(0.88, 1.02, inT) - 0.06 * outT;
+      const z = PORTRAIT_DIST / Math.sqrt(1 + elev * elev);
+      const x = THREE.MathUtils.lerp(1.5, 0.45, inT);
+      pos.current.set(x, elev * z, z);
+      camera.position.copy(pos.current);
+      camera.lookAt(0, 0.55, 0);
+      return;
+    }
+
     // dolly in during the fill, then pull back once the tray is full
-    const inT = THREE.MathUtils.clamp(p / 0.8, 0, 1);
-    const outT = THREE.MathUtils.clamp((p - 0.8) / 0.2, 0, 1);
-    const sm = (t: number) => t * t * (3 - 2 * t);
-    const z = THREE.MathUtils.lerp(THREE.MathUtils.lerp(11.2, 7.4, sm(inT)), 12.4, sm(outT));
-    const y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(6.6, 4.6, sm(inT)), 7.2, sm(outT));
-    const x = THREE.MathUtils.lerp(2.2, 0.4, sm(inT));
+    const aspectFix = THREE.MathUtils.clamp(1.25 / (camera as THREE.PerspectiveCamera).aspect, 1, 2.1);
+    const z = THREE.MathUtils.lerp(THREE.MathUtils.lerp(11.2, 7.4, inT), 12.4, outT);
+    const y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(6.6, 4.6, inT), 7.2, outT);
+    const x = THREE.MathUtils.lerp(2.2, 0.4, inT);
     pos.current.set(x * aspectFix, y * aspectFix, z * aspectFix);
     camera.position.copy(pos.current);
     camera.lookAt(0, -0.35, 0);
@@ -109,12 +135,23 @@ function CameraMove({ progressRef, reduced }: { progressRef: React.MutableRefObj
   return null;
 }
 
-// On portrait screens the whole scene scales down so the full tray width
-// (and every drop position) fits with side margins. Desktop stays 1.
+// Fills the screen width on portrait phones; unchanged on desktop.
 function ResponsiveGroup({ children }: { children: React.ReactNode }) {
-  const size = useThree((s) => s.size);
-  const scale = THREE.MathUtils.clamp(size.width / size.height / 1.15, 0.5, 1);
+  const { scale } = useFraming();
   return <group scale={scale}>{children}</group>;
+}
+
+// The whole section is driven by scroll progress, so it renders exactly one
+// frame per scroll tick instead of running a 60fps loop in the background.
+function ScrollInvalidate() {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const onScroll = () => invalidate();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    invalidate();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [invalidate]);
+  return null;
 }
 
 export default function EggFillScene({
@@ -122,18 +159,23 @@ export default function EggFillScene({
   reduced,
   dpr,
   shadows,
+  antialias,
+  frameloop,
 }: {
   progressRef: React.MutableRefObject<number>;
   reduced: boolean;
   dpr: number;
   shadows: boolean;
+  antialias: boolean;
+  frameloop: "always" | "demand" | "never";
 }) {
   return (
     <Canvas
       dpr={dpr}
       shadows={shadows}
-      camera={{ position: [2.2, 6.6, 11.2], fov: 33 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      frameloop={frameloop}
+      camera={{ position: [2.2, 6.6, 11.2], fov: FOV }}
+      gl={{ antialias, powerPreference: "high-performance" }}
     >
       <color attach="background" args={["#f3eee1"]} />
       <fog attach="fog" args={["#f3eee1", 16, 34]} />
@@ -142,8 +184,9 @@ export default function EggFillScene({
         <EggTrayMesh rows={ROWS} cols={COLS} />
         <Eggs progressRef={progressRef} reduced={reduced} />
       </ResponsiveGroup>
-      <ContactShadows position={[0, -0.42, 0]} opacity={0.4} scale={18} blur={2.4} far={4} color="#3a3125" />
+      <ContactShadows position={[0, -0.42, 0]} opacity={0.4} scale={18} blur={2.4} far={4} color="#3a3125" resolution={256} />
       <CameraMove progressRef={progressRef} reduced={reduced} />
+      <ScrollInvalidate />
     </Canvas>
   );
 }

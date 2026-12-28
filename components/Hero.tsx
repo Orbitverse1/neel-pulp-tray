@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, PackageCheck, MessageSquareQuote } from "lucide-react";
 import { gsap } from "@/lib/gsap";
-import { useQuality, useReducedMotion } from "@/lib/hooks";
+import { useInView, useQuality, useReducedMotion } from "@/lib/hooks";
 import { scrollToSection } from "./SmoothScroll";
 import { MaskReveal } from "./Reveal";
 
@@ -14,7 +14,11 @@ export default function Hero() {
   const reduced = useReducedMotion();
   const quality = useQuality();
   const introRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const [sceneReady, setSceneReady] = useState(false);
+  // The hero canvas keeps a slow camera drift, so it needs continuous frames -
+  // but only while it is actually on screen.
+  const inView = useInView(sectionRef);
 
   useEffect(() => {
     if (reduced || !introRef.current) return;
@@ -29,7 +33,7 @@ export default function Hero() {
   }, [reduced]);
 
   return (
-    <section id="home" className="relative flex min-h-svh items-center overflow-hidden" aria-label="Intro">
+    <section ref={sectionRef} id="home" className="relative flex min-h-svh items-center overflow-hidden" aria-label="Intro">
       {/* Static poster while the 3D scene loads */}
       <div
         className={`absolute inset-0 bg-cream bg-cover bg-center transition-opacity duration-700 ${
@@ -39,7 +43,14 @@ export default function Hero() {
         aria-hidden="true"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-cream/60 via-cream/30 to-cream" aria-hidden="true" />
-      <HeroScene reduced={reduced} dpr={quality.dpr} shadows={quality.shadows} onCreated={() => setSceneReady(true)} />
+      <HeroScene
+        reduced={reduced}
+        dpr={quality.dpr}
+        shadows={quality.shadows}
+        antialias={quality.antialias}
+        frameloop={inView ? "always" : "never"}
+        onCreated={() => setSceneReady(true)}
+      />
 
       <div ref={introRef} className="pointer-events-none relative z-10 mx-auto w-full max-w-7xl px-5 pb-24 pt-32 md:px-8">
         <p data-intro className="mb-5 inline-flex items-center gap-2 rounded-full border border-forest/20 bg-cream/70 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-forest backdrop-blur-sm">

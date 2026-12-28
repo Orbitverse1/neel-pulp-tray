@@ -56,10 +56,19 @@ function surfaceHeight(x: number, z: number, centers: [number, number][], posts:
   return h;
 }
 
-export function createTrayGeometry(rows: number, cols: number, pitch = 1): THREE.BufferGeometry {
+// Geometries are built from a height field, so they are expensive to make and
+// identical for identical tray sizes. Cache them: a factory scene with 28
+// trays should share a handful of buffers instead of building 28 copies.
+const geometryCache = new Map<string, THREE.BufferGeometry>();
+
+export function createTrayGeometry(rows: number, cols: number, pitch = 1, detail = 1): THREE.BufferGeometry {
+  const key = `${rows}x${cols}x${pitch}x${detail}`;
+  const cached = geometryCache.get(key);
+  if (cached) return cached;
+
   const { width, depth } = trayDimensions(rows, cols, pitch);
-  const segX = Math.max(10, cols * 14);
-  const segZ = Math.max(10, rows * 14);
+  const segX = Math.max(8, Math.round(cols * 14 * detail));
+  const segZ = Math.max(8, Math.round(rows * 14 * detail));
 
   const plane = new THREE.PlaneGeometry(width, depth, segX, segZ);
   plane.rotateX(-Math.PI / 2);
@@ -155,6 +164,7 @@ export function createTrayGeometry(rows: number, cols: number, pitch = 1): THREE
   const merged = mergeGeometries([plane, bottom, edge]);
   merged.computeBoundingBox();
   merged.computeBoundingSphere();
+  geometryCache.set(key, merged);
   return merged;
 }
 

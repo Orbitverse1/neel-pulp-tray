@@ -36,7 +36,9 @@ export default function Navbar() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
-        scrolled ? "bg-cream/85 shadow-[0_1px_0_rgba(23,61,50,0.08)] backdrop-blur-md" : "bg-transparent"
+        scrolled
+          ? "bg-cream shadow-[0_1px_0_rgba(23,61,50,0.08)] md:bg-cream/85 md:backdrop-blur-md"
+          : "bg-transparent"
       }`}
     >
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-8" aria-label="Main">
@@ -75,7 +77,7 @@ export default function Navbar() {
             Get Bulk Quote
           </button>
           <button
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-forest/20 text-forest lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-forest/20 text-forest lg:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -92,7 +94,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 top-full border-t border-forest/10 bg-cream/97 shadow-xl backdrop-blur-lg lg:hidden"
+            className="absolute inset-x-0 top-full border-t border-forest/10 bg-cream shadow-xl lg:hidden"
           >
             <ul className="space-y-1 px-6 py-6">
               {LINKS.map((l, i) => (

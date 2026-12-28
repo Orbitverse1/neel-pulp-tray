@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "@/lib/gsap";
-import { useQuality, useReducedMotion } from "@/lib/hooks";
+import { useInView, useQuality, useReducedMotion } from "@/lib/hooks";
 
 const JourneyScene = dynamic(() => import("./three/JourneyScene"), { ssr: false });
 
@@ -23,6 +23,9 @@ export default function FactoryJourney() {
   const [titleOut, setTitleOut] = useState(false);
   const reduced = useReducedMotion();
   const quality = useQuality();
+  const inView = useInView(wrapRef, "400px");
+  const stageRef = useRef(-1);
+  const titleOutRef = useRef(false);
 
   useEffect(() => {
     if (reduced || !wrapRef.current) return;
@@ -32,8 +35,18 @@ export default function FactoryJourney() {
       end: "bottom bottom",
       onUpdate: (self) => {
         progressRef.current = self.progress;
-        setStage(Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length)));
-        setTitleOut(self.progress > 0.1);
+        // Guard both setters: onUpdate runs on every scroll tick and React
+        // state churn at that rate is the jank we are removing.
+        const nextStage = Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length));
+        if (nextStage !== stageRef.current) {
+          stageRef.current = nextStage;
+          setStage(nextStage);
+        }
+        const nextOut = self.progress > 0.1;
+        if (nextOut !== titleOutRef.current) {
+          titleOutRef.current = nextOut;
+          setTitleOut(nextOut);
+        }
       },
     });
     return () => st.kill();
@@ -65,7 +78,14 @@ export default function FactoryJourney() {
   return (
     <section id="process" ref={wrapRef} className="relative h-[640vh]" aria-label="Factory journey: Pulp Se Pack Tak">
       <div className="sticky top-0 h-svh overflow-hidden">
-        <JourneyScene progressRef={progressRef} reduced={reduced} dpr={quality.dpr} shadows={quality.shadows} />
+        <JourneyScene
+          progressRef={progressRef}
+          reduced={reduced}
+          dpr={quality.dpr}
+          shadows={quality.shadows}
+          antialias={quality.antialias}
+          frameloop={inView ? "always" : "never"}
+        />
 
         {/* Section title */}
         <div
@@ -80,7 +100,7 @@ export default function FactoryJourney() {
         </div>
 
         {/* Floating stage label */}
-        <div className="pointer-events-none absolute bottom-10 left-5 right-5 z-10 max-w-sm rounded-2xl bg-[#efe9db]/80 p-4 backdrop-blur-sm md:right-auto md:bg-transparent md:p-0 md:backdrop-blur-none md:bottom-14 md:left-12" aria-live="polite">
+        <div className="pointer-events-none absolute bottom-10 left-5 right-5 z-10 max-w-sm rounded-2xl bg-[#efe9db] p-4 md:right-auto md:bg-transparent md:p-0 md:bottom-14 md:left-12" aria-live="polite">
           {STAGES.map((s, i) => (
             <div
               key={s.num}

@@ -14,10 +14,19 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     if (reduced) return;
+
+    // On phones the address bar collapsing fires a resize on every scroll.
+    // Without this, ScrollTrigger re-measures the whole 1100vh of pinned
+    // sections each time, which reads as the page freezing mid-scroll.
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     const instance = new Lenis({
       duration: 1.15,
       smoothWheel: true,
-      touchMultiplier: 1.4,
+      // Touch scrolling stays native: Lenis driving touch on top of the
+      // compositor is the classic source of sticky, lagging scroll on phones.
+      syncTouch: false,
+      autoRaf: false,
     });
     instance.on("scroll", ScrollTrigger.update);
     const raf = (time: number) => instance.raf(time * 1000);
@@ -25,9 +34,20 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     gsap.ticker.lagSmoothing(0);
     setLenis(instance);
     (window as unknown as { __lenis?: Lenis }).__lenis = instance;
-    // let ScrollTrigger measure with the settled layout
+
+    // Let ScrollTrigger measure with the settled layout, then again once the
+    // web fonts are in (they change the height of every heading).
     ScrollTrigger.refresh();
+    const refresh = () => ScrollTrigger.refresh();
+    const timer = window.setTimeout(refresh, 700);
+    if (typeof document !== "undefined" && document.fonts) {
+      document.fonts.ready.then(refresh).catch(() => {});
+    }
+    window.addEventListener("load", refresh, { once: true });
+
     return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", refresh);
       gsap.ticker.remove(raf);
       instance.destroy();
       delete (window as unknown as { __lenis?: Lenis }).__lenis;
