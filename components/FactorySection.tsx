@@ -83,17 +83,18 @@ export default function FactorySection() {
         </div>
 
         {/* editable factory facts */}
-        <Reveal className="mt-24">
+        <Reveal className="mt-20">
           <div className="rounded-3xl border border-forest/10 bg-forest p-8 text-cream md:p-12">
             <h3 className="font-heading text-2xl font-bold md:text-3xl">Factory at a glance</h3>
             <p className="mt-2 max-w-lg text-sm text-cream/70">
-              Placeholder facts below - each value is editable and will be replaced with confirmed factory information.
+              These figures are shown as pending until the factory confirms them. Nothing here is estimated or
+              published as a verified number.
             </p>
             <dl className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
               {factoryFacts.map((f) => (
                 <div key={f.label} className="rounded-2xl bg-cream/10 p-4">
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-cream/60">{f.label}</dt>
-                  <dd className="mt-1.5 font-heading text-lg font-semibold text-yolk">{f.value}</dd>
+                  <dd className="mt-1.5 font-heading text-sm font-semibold leading-snug text-yolk/90">{f.value}</dd>
                 </div>
               ))}
             </dl>

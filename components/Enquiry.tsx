@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
 import { siteConfig, whatsappEnquiryUrl } from "@/lib/config";
 import { products } from "@/lib/products";
-import { Reveal, MaskReveal } from "./Reveal";
+import { onProductRequested } from "@/lib/enquiry";
+import { Reveal } from "./Reveal";
 
 interface FormState {
   name: string;
@@ -13,236 +14,453 @@ interface FormState {
   email: string;
   product: string;
   quantity: string;
+  destination: string;
   message: string;
 }
 
-const initial: FormState = {
+const EMPTY: FormState = {
   name: "",
   company: "",
   phone: "",
   email: "",
   product: "",
   quantity: "",
+  destination: "",
   message: "",
 };
 
+type Errors = Partial<Record<keyof FormState, string>>;
+type Status =
+  | { kind: "idle" }
+  | { kind: "invalid" }
+  | { kind: "blocked"; message: string }
+  | { kind: "ready"; message: string }
+  | { kind: "backend-failed"; message: string };
+
 export default function Enquiry() {
-  const [form, setForm] = useState<FormState>(initial);
-  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
-  const [status, setStatus] = useState<string>("");
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [errors, setErrors] = useState<Errors>({});
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
 
-  const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setForm((f) => ({ ...f, [key]: e.target.value }));
-    setErrors((er) => ({ ...er, [key]: undefined }));
-  };
+  // The product feature preselects the tray in this form.
+  useEffect(
+    () =>
+      onProductRequested((name) => {
+        setForm((current) => ({ ...current, product: name }));
+        setErrors((current) => ({ ...current, product: undefined }));
+      }),
+    []
+  );
 
-  const validate = (): boolean => {
-    const er: Partial<Record<keyof FormState, string>> = {};
-    if (!form.name.trim()) er.name = "Please enter your name.";
-    if (!form.company.trim()) er.company = "Please enter your company name.";
-    if (form.phone.replace(/\D/g, "").length < 10) er.phone = "Enter a valid phone number (10+ digits).";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) er.email = "Enter a valid email address.";
-    if (!form.product) er.product = "Select a product.";
-    if (!form.quantity.trim() || isNaN(Number(form.quantity)) || Number(form.quantity) <= 0)
-      er.quantity = "Enter an estimated quantity.";
-    setErrors(er);
-    return Object.keys(er).length === 0;
+  const set =
+    (key: keyof FormState) =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      const { value } = event.target;
+      setForm((current) => ({ ...current, [key]: value }));
+      setErrors((current) => ({ ...current, [key]: undefined }));
+      if (status.kind !== "idle") setStatus({ kind: "idle" });
+    };
+
+  const validate = (): Errors => {
+    const next: Errors = {};
+    if (!form.name.trim()) next.name = "Please enter your name.";
+
+    const digits = form.phone.replace(/\D/g, "");
+    if (digits.length < 10) next.phone = "Enter a phone number with at least 10 digits.";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
+      next.email = "Enter a valid email address, for example name@company.com.";
+    }
+
+    if (!form.product) next.product = "Choose the product you need.";
+
+    const quantity = Number(form.quantity);
+    if (!form.quantity.trim()) next.quantity = "Enter the quantity you need.";
+    else if (!Number.isFinite(quantity) || !Number.isInteger(quantity) || quantity <= 0) {
+      next.quantity = "Quantity must be a whole number greater than zero.";
+    }
+
+    if (!form.destination.trim()) next.destination = "Enter the delivery city or state.";
+    return next;
   };
 
   const buildMessage = () =>
     [
       `Bulk enquiry - ${siteConfig.brand}`,
       `Name: ${form.name}`,
-      `Company: ${form.company}`,
+      form.company.trim() ? `Company: ${form.company}` : "",
       `Phone: ${form.phone}`,
       `Email: ${form.email}`,
       `Product: ${form.product}`,
-      `Estimated quantity: ${form.quantity}`,
-      form.message ? `Message: ${form.message}` : "",
+      `Quantity: ${form.quantity}`,
+      `Delivery destination: ${form.destination}`,
+      form.message.trim() ? `Message: ${form.message}` : "",
     ]
       .filter(Boolean)
       .join("\n");
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) {
-      setStatus("Please fix the highlighted fields.");
+  const copyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(buildMessage());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      messageRef.current?.select();
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      setStatus({ kind: "invalid" });
       return;
     }
-    // Optional backend POST when an endpoint is configured.
+
+    setSubmitting(true);
+    const text = buildMessage();
+
+    // Optional backend. Only a response.ok counts as delivered.
+    let backendFailed = false;
     if (siteConfig.formEndpoint) {
       try {
-        await fetch(siteConfig.formEndpoint, {
+        const response = await fetch(siteConfig.formEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...form, brand: siteConfig.brand }),
         });
+        backendFailed = !response.ok;
       } catch {
-        setStatus("The form endpoint could not be reached - opening WhatsApp instead.");
+        backendFailed = true;
       }
     }
-    // WhatsApp handoff: the visitor reviews and presses send in WhatsApp.
-    window.open(whatsappEnquiryUrl(buildMessage()), "_blank", "noopener");
-    setStatus("WhatsApp opened with your enquiry - press send there to submit it.");
+
+    const url = whatsappEnquiryUrl(text);
+    if (!url) {
+      // No WhatsApp number configured yet: hand the visitor the text instead.
+      setStatus({
+        kind: "blocked",
+        message:
+          "WhatsApp is not configured yet, so the enquiry could not be opened. Copy the enquiry below and send it to the factory directly.",
+      });
+      setSubmitting(false);
+      return;
+    }
+
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      setStatus({
+        kind: "blocked",
+        message:
+          "Your browser blocked the WhatsApp window. Copy the enquiry below, or use the link to open WhatsApp yourself - nothing has been sent yet.",
+      });
+    } else if (backendFailed) {
+      setStatus({
+        kind: "backend-failed",
+        message:
+          "WhatsApp opened with your enquiry - press send there to deliver it. The backup form service did not confirm receipt, so treat WhatsApp as the delivery.",
+      });
+    } else {
+      setStatus({
+        kind: "ready",
+        message: "WhatsApp opened in a new tab with your enquiry filled in. Press send there to submit it.",
+      });
+    }
+    setSubmitting(false);
   };
 
   const field =
-    "w-full rounded-xl border border-forest/15 bg-cream px-4 py-3 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-forest focus:outline-none";
-  const err = (k: keyof FormState) =>
-    errors[k] ? <p className="mt-1 text-xs font-medium text-[#a03d2a]">{errors[k]}</p> : null;
+    "w-full rounded-xl border bg-cream px-4 py-3 text-sm text-charcoal placeholder:text-charcoal/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest";
+  const border = (key: keyof FormState) =>
+    errors[key] ? "border-[#a03d2a]" : "border-forest/15 focus:border-forest";
+
+  const error = (key: keyof FormState) =>
+    errors[key] ? (
+      <p id={`${key}-error`} className="mt-1 text-xs font-medium text-[#a03d2a]">
+        {errors[key]}
+      </p>
+    ) : null;
+
+  const describe = (key: keyof FormState) => (errors[key] ? `${key}-error` : undefined);
 
   return (
-    <section id="contact" className="bg-forest py-24 text-cream md:py-32" aria-label="Bulk enquiry and contact">
+    <section id="contact" className="bg-forest py-20 text-cream md:py-28" aria-label="Bulk enquiry and contact">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <Reveal>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-cream/60">Bulk Enquiry</p>
-          <h2 className="mt-3 max-w-2xl font-heading text-4xl font-bold tracking-tight md:text-6xl">
-            <MaskReveal lines={["Let's talk trays."]} />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-cream/60">Bulk enquiry</p>
+          <h2 className="mt-3 max-w-2xl font-heading text-3xl font-bold tracking-tight md:text-5xl">
+            Tell us what you need.
           </h2>
-          <p className="mt-5 max-w-xl text-cream/70">
-            Tell us what you need - tray type, quantity and destination - and we will get back with availability and
-            pricing for your bulk order.
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-cream/70">
+            Share the quantity and delivery destination and we will come back with availability. The enquiry opens in
+            WhatsApp for you to review and send - it is not sent from this page.
           </p>
         </Reveal>
 
-        <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
-          {/* contact info */}
+        <div className="mt-12 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+          {/* contact details */}
           <Reveal>
             <div className="space-y-6">
-              <a
-                href={whatsappEnquiryUrl("Hello NEEL PULP TRAY, I would like to enquire about bulk egg trays.")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-3 rounded-full bg-yolk px-7 py-3.5 text-sm font-bold text-charcoal transition-transform duration-300 hover:scale-[1.04]"
-              >
-                <MessageCircle size={18} aria-hidden="true" />
-                Enquire on WhatsApp
-              </a>
-              <ul className="space-y-4 text-sm">
+              {siteConfig.hasWhatsApp ? (
+                <a
+                  href={whatsappEnquiryUrl("Hello NEEL PULP TRAY, I would like to enquire about bulk egg trays.") ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-3 rounded-full bg-yolk px-6 py-3.5 text-sm font-bold text-charcoal transition-colors duration-200 hover:bg-yolk/90"
+                >
+                  <MessageCircle size={17} aria-hidden="true" />
+                  Message on WhatsApp
+                </a>
+              ) : (
+                <p className="inline-flex items-center gap-2 rounded-full border border-cream/20 px-5 py-3 text-xs font-semibold text-cream/70">
+                  <MessageCircle size={15} aria-hidden="true" />
+                  WhatsApp number awaiting confirmation
+                </p>
+              )}
+
+              <ul className="space-y-5 text-sm">
                 <li className="flex items-start gap-3">
-                  <Phone size={17} className="mt-0.5 shrink-0 text-yolk" aria-hidden="true" />
+                  <Phone size={16} className="mt-0.5 shrink-0 text-yolk" aria-hidden="true" />
                   <span>
-                    <span className="block text-cream/55">Phone</span>
-                    <a href={`tel:${siteConfig.phone.replace(/\s/g, "")}`} className="font-medium hover:underline">
-                      {siteConfig.phone}
-                    </a>
+                    <span className="block text-xs uppercase tracking-wider text-cream/45">Phone</span>
+                    {siteConfig.hasPhone ? (
+                      <a href={`tel:${siteConfig.phone.replace(/\s/g, "")}`} className="font-medium hover:underline">
+                        {siteConfig.phone}
+                      </a>
+                    ) : (
+                      <span className="text-cream/60">Awaiting confirmation</span>
+                    )}
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Mail size={17} className="mt-0.5 shrink-0 text-yolk" aria-hidden="true" />
+                  <Mail size={16} className="mt-0.5 shrink-0 text-yolk" aria-hidden="true" />
                   <span>
-                    <span className="block text-cream/55">Email</span>
-                    <a href={`mailto:${siteConfig.email}`} className="font-medium hover:underline">
-                      {siteConfig.email}
-                    </a>
+                    <span className="block text-xs uppercase tracking-wider text-cream/45">Email</span>
+                    {siteConfig.hasEmail ? (
+                      <a href={`mailto:${siteConfig.email}`} className="font-medium hover:underline">
+                        {siteConfig.email}
+                      </a>
+                    ) : (
+                      <span className="text-cream/60">Awaiting confirmation</span>
+                    )}
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <MapPin size={17} className="mt-0.5 shrink-0 text-yolk" aria-hidden="true" />
+                  <MapPin size={16} className="mt-0.5 shrink-0 text-yolk" aria-hidden="true" />
                   <span>
-                    <span className="block text-cream/55">Factory</span>
-                    <span className="font-medium">{siteConfig.address}</span>
+                    <span className="block text-xs uppercase tracking-wider text-cream/45">Factory</span>
+                    {siteConfig.hasAddress ? (
+                      <span className="font-medium">{siteConfig.address}</span>
+                    ) : (
+                      <span className="text-cream/60">Address awaiting confirmation</span>
+                    )}
                   </span>
                 </li>
               </ul>
-              {siteConfig.contactIsPlaceholder && (
-                <p className="rounded-xl border border-yolk/40 bg-yolk/10 p-3 text-xs leading-relaxed text-yolk">
-                  Contact details are placeholders. Configure NEXT_PUBLIC_WHATSAPP_NUMBER, NEXT_PUBLIC_PHONE,
-                  NEXT_PUBLIC_EMAIL and NEXT_PUBLIC_FACTORY_ADDRESS before launch.
-                </p>
-              )}
             </div>
           </Reveal>
 
           {/* form */}
-          <Reveal delay={0.1}>
-            <form onSubmit={submit} noValidate className="rounded-3xl bg-cream p-6 text-charcoal shadow-2xl md:p-8">
+          <Reveal delay={0.08}>
+            <form onSubmit={submit} noValidate className="rounded-3xl bg-cream p-6 text-charcoal shadow-xl md:p-8">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="eq-name" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-                    Full Name *
+                  <label htmlFor="name" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Full name <span aria-hidden="true">*</span>
                   </label>
-                  <input id="eq-name" className={field} value={form.name} onChange={set("name")} autoComplete="name" />
-                  {err("name")}
+                  <input
+                    id="name"
+                    className={`${field} ${border("name")}`}
+                    value={form.name}
+                    onChange={set("name")}
+                    autoComplete="name"
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={describe("name")}
+                  />
+                  {error("name")}
                 </div>
+
                 <div>
-                  <label htmlFor="eq-company" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-                    Company Name *
+                  <label htmlFor="company" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Company
                   </label>
-                  <input id="eq-company" className={field} value={form.company} onChange={set("company")} autoComplete="organization" />
-                  {err("company")}
+                  <input
+                    id="company"
+                    className={`${field} ${border("company")}`}
+                    value={form.company}
+                    onChange={set("company")}
+                    autoComplete="organization"
+                  />
                 </div>
+
                 <div>
-                  <label htmlFor="eq-phone" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-                    Phone Number *
+                  <label htmlFor="phone" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Phone <span aria-hidden="true">*</span>
                   </label>
-                  <input id="eq-phone" type="tel" className={field} value={form.phone} onChange={set("phone")} autoComplete="tel" />
-                  {err("phone")}
+                  <input
+                    id="phone"
+                    type="tel"
+                    className={`${field} ${border("phone")}`}
+                    value={form.phone}
+                    onChange={set("phone")}
+                    autoComplete="tel"
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={describe("phone")}
+                  />
+                  {error("phone")}
                 </div>
+
                 <div>
-                  <label htmlFor="eq-email" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-                    Email *
+                  <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Email <span aria-hidden="true">*</span>
                   </label>
-                  <input id="eq-email" type="email" className={field} value={form.email} onChange={set("email")} autoComplete="email" />
-                  {err("email")}
+                  <input
+                    id="email"
+                    type="email"
+                    className={`${field} ${border("email")}`}
+                    value={form.email}
+                    onChange={set("email")}
+                    autoComplete="email"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={describe("email")}
+                  />
+                  {error("email")}
                 </div>
+
                 <div>
-                  <label htmlFor="eq-product" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-                    Product Required *
+                  <label htmlFor="product" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Product <span aria-hidden="true">*</span>
                   </label>
-                  <select id="eq-product" className={field} value={form.product} onChange={set("product")}>
+                  <select
+                    id="product"
+                    className={`${field} ${border("product")}`}
+                    value={form.product}
+                    onChange={set("product")}
+                    aria-invalid={Boolean(errors.product)}
+                    aria-describedby={describe("product")}
+                  >
                     <option value="">Select a product</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.name}>
-                        {p.name}
+                    {products.map((product) => (
+                      <option key={product.id} value={product.name}>
+                        {product.name}
                       </option>
                     ))}
                   </select>
-                  {err("product")}
+                  {error("product")}
                 </div>
+
                 <div>
-                  <label htmlFor="eq-quantity" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
-                    Estimated Quantity *
+                  <label htmlFor="quantity" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Quantity <span aria-hidden="true">*</span>
                   </label>
                   <input
-                    id="eq-quantity"
+                    id="quantity"
                     inputMode="numeric"
-                    className={field}
+                    className={`${field} ${border("quantity")}`}
                     value={form.quantity}
                     onChange={set("quantity")}
                     placeholder="e.g. 5000"
+                    aria-invalid={Boolean(errors.quantity)}
+                    aria-describedby={describe("quantity")}
                   />
-                  {err("quantity")}
+                  {error("quantity")}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="destination" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                    Delivery destination <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="destination"
+                    className={`${field} ${border("destination")}`}
+                    value={form.destination}
+                    onChange={set("destination")}
+                    placeholder="City and state"
+                    aria-invalid={Boolean(errors.destination)}
+                    aria-describedby={describe("destination")}
+                  />
+                  {error("destination")}
                 </div>
               </div>
+
               <div className="mt-4">
-                <label htmlFor="eq-message" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
+                <label htmlFor="message" className="mb-1.5 block text-xs font-semibold text-charcoal/70">
                   Message
                 </label>
                 <textarea
-                  id="eq-message"
-                  rows={4}
-                  className={`${field} resize-none`}
+                  id="message"
+                  rows={3}
+                  className={`${field} ${border("message")} resize-none`}
                   value={form.message}
                   onChange={set("message")}
-                  placeholder="Delivery location, timeline, any special requirements..."
+                  placeholder="Timeline, packaging needs, anything else."
                 />
               </div>
+
               <button
                 type="submit"
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-7 py-3.5 text-sm font-semibold text-cream transition-transform duration-300 hover:scale-[1.02]"
+                disabled={submitting}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-semibold text-cream transition-colors duration-200 hover:bg-forest/90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send size={16} aria-hidden="true" />
-                Send Enquiry via WhatsApp
+                {submitting ? "Opening WhatsApp..." : "Continue in WhatsApp"}
               </button>
+
               <p className="mt-3 text-center text-[11px] leading-relaxed text-charcoal/55">
-                Submitting opens WhatsApp with your enquiry pre-filled - you review and press send there. No data is
-                stored on this site.
+                Nothing is stored on this site. Your enquiry opens in WhatsApp for you to review and send.
               </p>
-              {status && (
-                <p className="mt-3 rounded-lg bg-forest/5 p-2.5 text-center text-xs font-medium text-forest" role="status">
-                  {status}
-                </p>
+
+              {status.kind !== "idle" && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`mt-4 rounded-xl p-3 text-xs leading-relaxed ${
+                    status.kind === "invalid" || status.kind === "backend-failed"
+                      ? "bg-[#a03d2a]/10 text-[#8a3323]"
+                      : "bg-forest/5 text-forest"
+                  }`}
+                >
+                  {status.kind === "invalid" ? "Please fix the highlighted fields." : status.message}
+
+                  {(status.kind === "blocked" || status.kind === "backend-failed") && (
+                    <div className="mt-3">
+                      <textarea
+                        ref={messageRef}
+                        readOnly
+                        rows={5}
+                        value={buildMessage()}
+                        className="w-full resize-none rounded-lg border border-forest/15 bg-cream px-3 py-2 font-mono text-[11px] text-charcoal"
+                        aria-label="Your enquiry text, ready to copy"
+                      />
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={copyMessage}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-forest px-3.5 py-1.5 text-[11px] font-semibold text-cream"
+                        >
+                          {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                          {copied ? "Copied" : "Copy enquiry"}
+                        </button>
+                        {whatsappEnquiryUrl(buildMessage()) && (
+                          <a
+                            href={whatsappEnquiryUrl(buildMessage()) ?? "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-forest/25 px-3.5 py-1.5 text-[11px] font-semibold text-forest"
+                          >
+                            Open WhatsApp
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
             </form>
           </Reveal>
