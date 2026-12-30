@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Recycle, Droplets, Layers3, Wind, SearchCheck, PackageCheck, ImageIcon } from "lucide-react";
+import { Recycle, Droplets, Layers3, Wind, SearchCheck, PackageCheck } from "lucide-react";
 import { factoryFacts } from "@/lib/config";
-import { gsap } from "@/lib/gsap";
-import { useReducedMotion } from "@/lib/hooks";
 import { Reveal, MaskReveal } from "./Reveal";
 
 const STEPS = [
@@ -15,37 +12,6 @@ const STEPS = [
   { icon: SearchCheck, title: "Quality checking", text: "Trays are inspected for shape, fit and finish before they move on." },
   { icon: PackageCheck, title: "Packaging & dispatch", text: "Checked trays are stacked, packed and prepared for bulk dispatch." },
 ];
-
-// Illustrated panel for each process step.
-function FactoryImage({ label, parallax }: { label: string; parallax?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-
-  useEffect(() => {
-    if (reduced || !parallax || !ref.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ref.current,
-        { yPercent: -6 },
-        {
-          yPercent: 6,
-          ease: "none",
-          scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom top", scrub: true },
-        }
-      );
-    });
-    return () => ctx.revert();
-  }, [parallax, reduced]);
-
-  return (
-    <div className="overflow-hidden rounded-3xl border border-forest/10 bg-kraft/40 shadow-sm">
-      <div ref={ref} className="paper-grain flex aspect-[4/3] flex-col items-center justify-center gap-3 p-6 text-center">
-        <ImageIcon size={30} className="h-9 w-9 text-forest/35 md:h-[30px] md:w-[30px]" aria-hidden="true" />
-        <p className="font-heading text-sm font-semibold text-forest/70">{label}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function FactorySection() {
   return (
@@ -58,29 +24,27 @@ export default function FactorySection() {
           </h2>
         </Reveal>
 
-        <div className="mt-16 space-y-16 md:space-y-24">
+        <ol className="mt-14 grid gap-x-16 md:mt-20 md:grid-cols-2">
           {STEPS.map((step, i) => (
-            <div
-              key={step.title}
-              className={`grid items-center gap-8 md:grid-cols-2 md:gap-14 ${i % 2 === 1 ? "md:[&>*:first-child]:order-2" : ""}`}
-            >
-              <Reveal>
-                <FactoryImage label={step.title} parallax />
+            <li key={step.title} className="border-t border-forest/10">
+              <Reveal className="flex gap-5 py-8 md:gap-7 md:py-10">
+                <span className="font-heading text-sm font-bold leading-7 tracking-[0.2em] text-forest/35">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <h3 className="flex items-center gap-3 font-heading text-xl font-bold text-forest md:text-2xl">
+                    <step.icon size={22} className="h-[22px] w-[22px] shrink-0 text-leaf" aria-hidden="true" />
+                    {step.title}
+                  </h3>
+                  <p className="mt-2.5 max-w-md leading-relaxed text-charcoal/70">{step.text}</p>
+                </div>
               </Reveal>
-              <Reveal delay={0.1}>
-                <span className="font-heading text-5xl font-bold text-kraft md:text-6xl">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-3 flex items-center gap-3 font-heading text-2xl font-bold text-forest md:text-3xl">
-                  <step.icon size={26} className="h-[30px] w-[30px] text-leaf md:h-[26px] md:w-[26px]" aria-hidden="true" />
-                  {step.title}
-                </h3>
-                <p className="mt-3 max-w-md leading-relaxed text-charcoal/70">{step.text}</p>
-              </Reveal>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
 
-        {/* editable factory facts */}
-        <Reveal className="mt-24">
+        {/* factory facts */}
+        <Reveal className="mt-20">
           <div className="rounded-3xl border border-forest/10 bg-forest p-8 text-cream md:p-12">
             <h3 className="font-heading text-2xl font-bold md:text-3xl">Factory at a glance</h3>
             <dl className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">

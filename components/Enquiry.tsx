@@ -82,6 +82,11 @@ export default function Enquiry() {
         setStatus("The form endpoint could not be reached - opening WhatsApp instead.");
       }
     }
+    if (!siteConfig.whatsappConfigured) {
+      // No number configured yet: never open a WhatsApp link that does not exist.
+      setStatus("Enquiries open as soon as our contact details are live - please check back shortly.");
+      return;
+    }
     // WhatsApp handoff: the visitor reviews and presses send in WhatsApp.
     window.open(whatsappEnquiryUrl(buildMessage()), "_blank", "noopener");
     setStatus("WhatsApp opened with your enquiry - press send there to submit it.");
@@ -251,11 +256,12 @@ export default function Enquiry() {
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-7 py-3.5 text-sm font-semibold text-cream transition-transform duration-300 hover:scale-[1.02]"
               >
                 <Send size={16} aria-hidden="true" />
-                Send Enquiry via WhatsApp
+                {siteConfig.whatsappConfigured ? "Send Enquiry via WhatsApp" : "Send Enquiry"}
               </button>
               <p className="mt-3 text-center text-[11px] leading-relaxed text-charcoal/55">
-                Submitting opens WhatsApp with your enquiry pre-filled - you review and press send there. No data is
-                stored on this site.
+                {siteConfig.whatsappConfigured
+                  ? "Submitting opens WhatsApp with your enquiry pre-filled - you review and press send there. No data is stored on this site."
+                  : "No data is stored on this site. Enquiries open as soon as our contact details are live."}
               </p>
               {status && (
                 <p className="mt-3 rounded-lg bg-forest/5 p-2.5 text-center text-xs font-medium text-forest" role="status">
