@@ -38,7 +38,7 @@ const FEATURES = [
 
 export default function Sustainability() {
   return (
-    <section id="sustainability" className="bg-[#eef0e6] py-24 md:py-32" aria-label="Sustainability and quality">
+    <section id="sustainability" className="bg-[#e9ebe3] py-24 md:py-32" aria-label="Sustainability and quality">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <Reveal className="text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-forest/60">Sustainability & Quality</p>

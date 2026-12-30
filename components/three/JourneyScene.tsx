@@ -179,7 +179,7 @@ function PulpVat() {
 function Molder() {
   const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: "#4e5a52", roughness: 0.5, metalness: 0.5 }), []);
   const platenMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#6d7a70", roughness: 0.4, metalness: 0.6 }), []);
-  const screen = useMemo(() => new THREE.MeshStandardMaterial({ color: "#111511", emissive: "#8eae75", emissiveIntensity: 0.9 }), []);
+  const screen = useMemo(() => new THREE.MeshStandardMaterial({ color: "#111511", emissive: "#8fa36b", emissiveIntensity: 0.9 }), []);
   const platen = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -221,7 +221,7 @@ function Molder() {
 function Dryer() {
   const beltMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3a3f38", roughness: 0.85 }), []);
   const railMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5c655b", roughness: 0.5, metalness: 0.5 }), []);
-  const lampMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2c2f2a", emissive: "#e6b84a", emissiveIntensity: 1.4 }), []);
+  const lampMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2c2f2a", emissive: "#c8f135", emissiveIntensity: 1.4 }), []);
   const trays = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -330,13 +330,13 @@ export default function JourneyScene({
       camera={{ position: [0, 4.8, 20], fov: 36, near: 0.1, far: 80 }}
       gl={{ antialias, powerPreference: "high-performance" }}
     >
-      <color attach="background" args={["#efe9db"]} />
-      <fog attach="fog" args={["#efe9db", 12, 58]} />
+      <color attach="background" args={["#f0efe9"]} />
+      <fog attach="fog" args={["#f0efe9", 12, 58]} />
       <StageLights intensity={0.9} />
       {/* continuous factory floor */}
       <mesh position={[0, 0, -112]} rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[40, 300]} />
-        <meshStandardMaterial color="#e3dac6" roughness={0.95} />
+        <meshStandardMaterial color="#e6e4da" roughness={0.95} />
       </mesh>
       <SceneGroup index={0}>
         <RawPaper />

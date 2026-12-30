@@ -210,8 +210,8 @@ export default function EggFillScene({
       gl={{ antialias, powerPreference: "high-performance" }}
     >
       <DampProgress target={progressRef} value={damped} />
-      <color attach="background" args={["#f3eee1"]} />
-      <fog attach="fog" args={["#f3eee1", 16, 34]} />
+      <color attach="background" args={["#f4f3ee"]} />
+      <fog attach="fog" args={["#f4f3ee", 16, 34]} />
       <StageLights />
       <ResponsiveGroup>
         <EggTrayMesh rows={ROWS} cols={COLS} />

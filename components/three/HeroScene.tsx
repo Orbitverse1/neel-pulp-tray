@@ -117,7 +117,7 @@ export default function HeroScene({
           {/* Baked once: the trays never move, only the camera does. */}
           <ContactShadows position={[0, -0.36, 0]} opacity={0.42} scale={16} blur={2.6} far={4} color="#3a3125" frames={1} resolution={256} />
         </HeroFit>
-        <fog attach="fog" args={["#f5f1e8", 16, 34]} />
+        <fog attach="fog" args={["#f7f6f2", 16, 34]} />
         <CameraDrift reduced={reduced} />
       </Canvas>
     </div>

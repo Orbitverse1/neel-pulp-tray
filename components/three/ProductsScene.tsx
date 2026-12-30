@@ -24,7 +24,7 @@ function FogFix() {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     const k = aspectFixFor(size.width, size.height);
-    scene.fog = new THREE.Fog("#ece5d3", 18 * k, 42 * k);
+    scene.fog = new THREE.Fog("#e9e8e0", 18 * k, 42 * k);
     invalidate();
   }, [scene, size.width, size.height, invalidate]);
   return null;
@@ -171,7 +171,7 @@ export default function ProductsScene({
 }) {
   const target = useRef<CamTarget>({ px: 0, py: 4.8, pz: 19.5, lx: 0, ly: 0.0, lz: 0 });
   const shelfMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#b09a74", roughness: 0.8 }), []);
-  const backMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8e1cf", roughness: 0.95 }), []);
+  const backMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e9e8e0", roughness: 0.95 }), []);
 
   return (
     <Canvas
@@ -182,7 +182,7 @@ export default function ProductsScene({
       gl={{ antialias, powerPreference: "high-performance" }}
       onPointerMissed={() => onSelect(null)}
     >
-      <color attach="background" args={["#ece5d3"]} />
+      <color attach="background" args={["#e9e8e0"]} />
       <FogFix />
       <StageLights />
       {/* shelf */}

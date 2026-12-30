@@ -5,6 +5,7 @@ import { Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
 import { siteConfig, whatsappEnquiryUrl } from "@/lib/config";
 import { products } from "@/lib/products";
 import { Reveal, MaskReveal } from "./Reveal";
+import { scrollToSection } from "./SmoothScroll";
 
 interface FormState {
   name: string;
@@ -109,48 +110,65 @@ export default function Enquiry() {
           {/* contact info */}
           <Reveal>
             <div className="space-y-6">
-              <a
-                href={whatsappEnquiryUrl("Hello NEEL PULP TRAY, I would like to enquire about bulk egg trays.")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-3 rounded-full bg-yolk px-7 py-3.5 text-sm font-bold text-charcoal transition-transform duration-300 hover:scale-[1.04]"
-              >
-                <MessageCircle size={18} className="h-5 w-5 md:h-[18px] md:w-[18px]" aria-hidden="true" />
-                Enquire on WhatsApp
-              </a>
-              <ul className="space-y-4 text-sm">
-                <li className="flex items-start gap-3">
-                  <Phone size={17} className="mt-0.5 h-5 w-5 shrink-0 text-yolk md:h-[17px] md:w-[17px]" aria-hidden="true" />
-                  <span>
-                    <span className="block text-cream/55">Phone</span>
-                    <a href={`tel:${siteConfig.phone.replace(/\s/g, "")}`} className="font-medium hover:underline">
-                      {siteConfig.phone}
-                    </a>
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Mail size={17} className="mt-0.5 h-5 w-5 shrink-0 text-yolk md:h-[17px] md:w-[17px]" aria-hidden="true" />
-                  <span>
-                    <span className="block text-cream/55">Email</span>
-                    <a href={`mailto:${siteConfig.email}`} className="font-medium hover:underline">
-                      {siteConfig.email}
-                    </a>
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <MapPin size={17} className="mt-0.5 h-5 w-5 shrink-0 text-yolk md:h-[17px] md:w-[17px]" aria-hidden="true" />
-                  <span>
-                    <span className="block text-cream/55">Factory</span>
-                    <span className="font-medium">{siteConfig.address}</span>
-                  </span>
-                </li>
-              </ul>
-              {siteConfig.contactIsPlaceholder && (
-                <p className="rounded-xl border border-yolk/40 bg-yolk/10 p-3 text-xs leading-relaxed text-yolk">
-                  Contact details are placeholders. Configure NEXT_PUBLIC_WHATSAPP_NUMBER, NEXT_PUBLIC_PHONE,
-                  NEXT_PUBLIC_EMAIL and NEXT_PUBLIC_FACTORY_ADDRESS before launch.
-                </p>
+              {siteConfig.whatsappConfigured ? (
+                <a
+                  href={whatsappEnquiryUrl("Hello NEEL PULP TRAY, I would like to enquire about bulk egg trays.")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-3 rounded-full bg-yolk px-7 py-3.5 text-sm font-bold text-charcoal transition-transform duration-300 hover:scale-[1.04]"
+                >
+                  <MessageCircle size={18} className="h-5 w-5 md:h-[18px] md:w-[18px]" aria-hidden="true" />
+                  Enquire on WhatsApp
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    scrollToSection("#contact");
+                    window.setTimeout(() => document.getElementById("eq-name")?.focus({ preventScroll: true }), 60);
+                  }}
+                  className="inline-flex items-center gap-3 rounded-full bg-yolk px-7 py-3.5 text-sm font-bold text-charcoal transition-transform duration-300 hover:scale-[1.04]"
+                >
+                  <MessageCircle size={18} className="h-5 w-5 md:h-[18px] md:w-[18px]" aria-hidden="true" />
+                  Enquire on WhatsApp
+                </button>
               )}
+              <ul className="space-y-4 text-sm">
+                {siteConfig.phone && (
+                  <li className="flex items-start gap-3">
+                    <Phone size={17} className="mt-0.5 h-5 w-5 shrink-0 text-yolk md:h-[17px] md:w-[17px]" aria-hidden="true" />
+                    <span>
+                      <span className="block text-cream/55">Phone</span>
+                      <a href={`tel:${siteConfig.phone.replace(/\s/g, "")}`} className="font-medium hover:underline">
+                        {siteConfig.phone}
+                      </a>
+                    </span>
+                  </li>
+                )}
+                {siteConfig.email && (
+                  <li className="flex items-start gap-3">
+                    <Mail size={17} className="mt-0.5 h-5 w-5 shrink-0 text-yolk md:h-[17px] md:w-[17px]" aria-hidden="true" />
+                    <span>
+                      <span className="block text-cream/55">Email</span>
+                      <a href={`mailto:${siteConfig.email}`} className="font-medium hover:underline">
+                        {siteConfig.email}
+                      </a>
+                    </span>
+                  </li>
+                )}
+                {siteConfig.address && (
+                  <li className="flex items-start gap-3">
+                    <MapPin size={17} className="mt-0.5 h-5 w-5 shrink-0 text-yolk md:h-[17px] md:w-[17px]" aria-hidden="true" />
+                    <span>
+                      <span className="block text-cream/55">Factory</span>
+                      <span className="font-medium">{siteConfig.address}</span>
+                    </span>
+                  </li>
+                )}
+                {!siteConfig.phone && !siteConfig.email && !siteConfig.address && (
+                  <li className="text-cream/70">Phone, email and factory address - on request.</li>
+                )}
+              </ul>
             </div>
           </Reveal>
 

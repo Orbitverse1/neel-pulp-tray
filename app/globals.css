@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-kraft: #d8c5a5;
-  --color-cream: #f5f1e8;
-  --color-forest: #173d32;
-  --color-leaf: #8eae75;
-  --color-yolk: #e6b84a;
-  --color-charcoal: #252821;
+  --color-kraft: #e7e6df;
+  --color-cream: #f7f6f2;
+  --color-forest: #12130f;
+  --color-leaf: #8fa36b;
+  --color-yolk: #c8f135;
+  --color-charcoal: #12130f;
   --font-heading: var(--font-archivo), sans-serif;
   --font-body: var(--font-inter), sans-serif;
 }

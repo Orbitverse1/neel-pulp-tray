@@ -80,7 +80,7 @@ export default function EggFill() {
               : "translate-y-4 opacity-0"
           }`}
         >
-          <h2 className="mx-auto max-w-3xl font-heading text-4xl font-bold leading-tight tracking-tight text-forest drop-shadow-[0_2px_18px_rgba(245,241,232,0.9)] md:text-6xl">
+          <h2 className="mx-auto max-w-3xl font-heading text-4xl font-bold leading-tight tracking-tight text-forest drop-shadow-[0_2px_18px_rgba(247,246,242,0.9)] md:text-6xl">
             Designed to Protect Every Egg.
           </h2>
           <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-charcoal/75 md:text-base">

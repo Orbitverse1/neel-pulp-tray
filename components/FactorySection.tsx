@@ -16,7 +16,7 @@ const STEPS = [
   { icon: PackageCheck, title: "Packaging & dispatch", text: "Checked trays are stacked, packed and prepared for bulk dispatch." },
 ];
 
-// Illustrative placeholder panel - replace with real factory photographs.
+// Illustrated panel for each process step.
 function FactoryImage({ label, parallax }: { label: string; parallax?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -42,9 +42,6 @@ function FactoryImage({ label, parallax }: { label: string; parallax?: boolean }
       <div ref={ref} className="paper-grain flex aspect-[4/3] flex-col items-center justify-center gap-3 p-6 text-center">
         <ImageIcon size={30} className="h-9 w-9 text-forest/35 md:h-[30px] md:w-[30px]" aria-hidden="true" />
         <p className="font-heading text-sm font-semibold text-forest/70">{label}</p>
-        <p className="max-w-[240px] text-[11px] leading-relaxed text-charcoal/55">
-          Illustrative placeholder - replace with an actual factory photograph.
-        </p>
       </div>
     </div>
   );
@@ -86,9 +83,6 @@ export default function FactorySection() {
         <Reveal className="mt-24">
           <div className="rounded-3xl border border-forest/10 bg-forest p-8 text-cream md:p-12">
             <h3 className="font-heading text-2xl font-bold md:text-3xl">Factory at a glance</h3>
-            <p className="mt-2 max-w-lg text-sm text-cream/70">
-              Placeholder facts below - each value is editable and will be replaced with confirmed factory information.
-            </p>
             <dl className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
               {factoryFacts.map((f) => (
                 <div key={f.label} className="rounded-2xl bg-cream/10 p-4">

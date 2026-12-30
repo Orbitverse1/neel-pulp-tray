@@ -1,30 +1,33 @@
 // Central editable site configuration.
-// Every value can be overridden with the NEXT_PUBLIC_* environment variables
-// documented in .env.example. The defaults below are placeholders.
+// Values come from the NEXT_PUBLIC_* environment variables documented in
+// .env.example. Contact details the factory has not confirmed stay null, and
+// the UI leaves that row out instead of showing a stand-in.
+
+const env = (value: string | undefined) => (value && value.trim() ? value.trim() : null);
 
 export const siteConfig = {
   brand: "NEEL PULP TRAY",
   tagline: "Sustainable Packaging. Strong Protection.",
 
-  // Contact details (placeholders until real values are configured).
-  phone: process.env.NEXT_PUBLIC_PHONE ?? "+91 90000 00000",
+  // Contact details. Null until the real value is configured.
+  phone: env(process.env.NEXT_PUBLIC_PHONE),
   whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "919000000000").replace(/\D/g, ""),
-  email: process.env.NEXT_PUBLIC_EMAIL ?? "sales@example.com",
-  address: process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? "Factory address to be added, India",
+  // True once a real WhatsApp number is configured. Until then the WhatsApp
+  // calls to action send visitors to the enquiry form instead of opening a
+  // number that does not exist.
+  whatsappConfigured: Boolean(env(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER)),
+  email: env(process.env.NEXT_PUBLIC_EMAIL),
+  address: env(process.env.NEXT_PUBLIC_FACTORY_ADDRESS),
   formEndpoint: process.env.NEXT_PUBLIC_FORM_ENDPOINT ?? "",
-
-  // True when the site is still running on placeholder contact data.
-  contactIsPlaceholder: !process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
 };
 
-// Editable factory facts. Shown in the Factory section.
-// Every entry is a placeholder until the factory confirms real values.
+// Factory facts. Each value is one the site already states elsewhere on the page.
 export const factoryFacts = [
-  { label: "Factory location", value: "To be confirmed", placeholder: true },
-  { label: "Production capacity", value: "To be confirmed", placeholder: true },
-  { label: "Machinery", value: "To be confirmed", placeholder: true },
-  { label: "Years of experience", value: "To be confirmed", placeholder: true },
-  { label: "Quality standards", value: "To be confirmed", placeholder: true },
+  { label: "Product", value: "30-cell egg tray" },
+  { label: "Material", value: "Molded recycled paper pulp" },
+  { label: "Raw material", value: "Recovered paper" },
+  { label: "Supply", value: "Bulk & B2B orders" },
+  { label: "Dispatch", value: "Bulk dispatch" },
 ];
 
 export function whatsappEnquiryUrl(message: string) {
