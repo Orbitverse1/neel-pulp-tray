@@ -135,7 +135,7 @@ export default function Enquiry() {
                   className="inline-flex items-center gap-3 rounded-full bg-yolk px-7 py-3.5 text-sm font-bold text-charcoal transition-transform duration-300 hover:scale-[1.04]"
                 >
                   <MessageCircle size={18} className="h-5 w-5 md:h-[18px] md:w-[18px]" aria-hidden="true" />
-                  Enquire on WhatsApp
+                  Send an enquiry
                 </button>
               )}
               <ul className="space-y-4 text-sm">

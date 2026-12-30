@@ -100,7 +100,7 @@ export default function Footer() {
                 className="mt-4 inline-flex items-center gap-2 rounded-full border border-yolk/50 px-4 py-2 text-xs font-semibold text-yolk transition-colors hover:bg-yolk hover:text-charcoal"
               >
                 <MessageCircle size={14} className="h-4 w-4 md:h-[14px] md:w-[14px]" aria-hidden="true" />
-                WhatsApp us
+                Contact us
               </button>
             )}
           </div>
